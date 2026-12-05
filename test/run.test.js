@@ -21,20 +21,29 @@ function runMain(trigger, mockFile, extraEnv = {}) {
     },
   });
   assert.equal(res.status, 0, `main.js failed: ${res.stderr}`);
-  const lines = readFileSync(mockFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
-  return lines;
+  return readFileSync(mockFile, "utf8").trim().split("\n").map((l) => JSON.parse(l));
 }
 
-test("end-to-end: multi-Kin timeskip, persona handling, state isolation, and delete cleanup", () => {
+function readSavedState(mockFile) {
+  const savedFile = spawnSync(process.execPath, [KIN_MJS, "files", "get", "timeskips.json"], {
+    encoding: "utf8",
+    env: { ...process.env, KIN_MOCK: mockFile },
+  });
+  assert.equal(savedFile.status, 0, `kin files get failed: ${savedFile.stderr}`);
+  return JSON.parse(savedFile.stdout);
+}
+
+test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and deletion", () => {
   const dir = mkdtempSync(join(tmpdir(), "timeskip-test-"));
   const mockFile = join(dir, "mock.jsonl");
 
   try {
-    // 1. Run separate timeskip for Kin A (Ava)
+    // 1. Run lowercase/mixed-case separate timeskip for Kin A (Ava)
     const calls1 = runMain(
-      { trigger: "action", action: "timeskip", kin: "kin-a", input: { duration: "7-days", mode: "separate" } },
+      { trigger: "action", action: "timeskip", kin: "kin-a", input: { duration: "7-DAYS", mode: "Separate" } },
       mockFile,
       {
+        KIN_MOCK_CHAT: "/timeskip 7-days separate",
         KIN_MOCK_AI: JSON.stringify({
           prior_state: "together",
           prior_summary: "Ava and the user were sitting on the porch.",
@@ -63,9 +72,27 @@ test("end-to-end: multi-Kin timeskip, persona handling, state isolation, and del
     assert.match(endBody.summary, /Parted ways first/);
     assert.match(endBody.summary, /AT MOST 12 sentences/);
 
-    // 2. Run together timeskip for Kin B (Bo) — separate scope!
-    const calls2 = runMain(
-      { trigger: "action", action: "timeskip", kin: "kin-b", input: { duration: "4-hours", mode: "together" } },
+    // 2. Second timeskip for Kin A (so we can verify rollback restores the first entry's tell)
+    runMain(
+      { trigger: "action", action: "timeskip", kin: "kin-a", input: { duration: "10-minutes", mode: "AUTO" } },
+      mockFile,
+      {
+        KIN_MOCK_AI: JSON.stringify({
+          prior_state: "separate",
+          prior_summary: "Ava was making coffee.",
+          effective_mode: "separate",
+          transition_needed: "none",
+          transition_beat: null,
+          beats: ["The coffee finished brewing."],
+          after_state: { together: false, location: "Ava's kitchen", mood: "calm", present_moment: "Taking the first sip." },
+          memory_fact: "Ten quiet minutes passed while Ava brewed coffee.",
+        }),
+      }
+    );
+
+    // 3. Run together timeskip for Kin B (Bo) triggered from the Screen (kin_id, no trigger.kin)
+    runMain(
+      { trigger: "action", action: "timeskip", input: { duration: "4-hours", mode: "TOGETHER", kin_id: "kin-b" } },
       mockFile,
       {
         KIN_MOCK_AI: JSON.stringify({
@@ -81,22 +108,29 @@ test("end-to-end: multi-Kin timeskip, persona handling, state isolation, and del
       }
     );
 
-    const savedFile = spawnSync(process.execPath, [KIN_MJS, "files", "get", "timeskips.json"], {
-      encoding: "utf8",
-      env: { ...process.env, KIN_MOCK: mockFile },
-    });
-    assert.equal(savedFile.status, 0, `kin files get failed: ${savedFile.stderr}`);
-    const state = JSON.parse(savedFile.stdout);
-    assert.equal(state.scopes["kin:kin-a"].entries.length, 1);
+    const state = readSavedState(mockFile);
+    assert.equal(state.scopes["kin:kin-a"].entries.length, 2);
     assert.equal(state.scopes["kin:kin-b"].entries.length, 1);
-    const kinBEntryId = state.scopes["kin:kin-b"].entries[0].id;
 
-    // 3. Delete Kin B's latest entry — should retract kin tell with ttl 0
-    const calls3 = runMain(
+    // 4. Delete Kin A's latest entry -> should restore previous entry's tell (ttl 72)
+    const kinALatestId = state.scopes["kin:kin-a"].entries[0].id;
+    const callsAfterRollback = runMain(
+      { trigger: "action", action: "delete_timeskip", input: { scope_key: "kin:kin-a", entry_id: kinALatestId } },
+      mockFile
+    );
+    const restoredTell = [...callsAfterRollback].reverse().find((c) => c.path === "/kin/tell");
+    const restoredBody = JSON.parse(restoredTell.body);
+    assert.equal(restoredBody.kin, "kin-a");
+    assert.equal(restoredBody.ttl_hours, 72);
+    assert.match(restoredBody.text, /studio project/);
+
+    // 5. Delete Kin B's only entry -> should retract kin tell with ttl 0
+    const kinBEntryId = state.scopes["kin:kin-b"].entries[0].id;
+    const callsAfterClear = runMain(
       { trigger: "action", action: "delete_timeskip", input: { scope_key: "kin:kin-b", entry_id: kinBEntryId } },
       mockFile
     );
-    const retractTell = [...calls3].reverse().find((c) => c.path === "/kin/tell");
+    const retractTell = [...callsAfterClear].reverse().find((c) => c.path === "/kin/tell");
     const retractBody = JSON.parse(retractTell.body);
     assert.equal(retractBody.key, "timeskip_latest");
     assert.equal(retractBody.ttl_hours, 0);

@@ -2,18 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseDurationText, parseSlashCommand, resolveTimeskipArgs } from "../lib/parse.js";
 
-test("parses standard hyphenated, spaced, and compact durations", () => {
+test("parses durations case-insensitively across hyphenated, spaced, compact, and worded forms", () => {
   const cases = [
     ["10-minutes", "10 minutes", "minutes"],
-    ["4-hours", "4 hours", "hours"],
-    ["7-days", "7 days", "days"],
+    ["10-MINUTES", "10 minutes", "minutes"],
+    ["4-Hours", "4 hours", "hours"],
+    ["7-DAYS", "7 days", "days"],
     ["2 weeks", "2 weeks", "weeks"],
-    ["3-months", "3 months", "months"],
-    ["1-year", "1 year", "years"],
-    ["45m", "45 minutes", "minutes"],
-    ["overnight", "overnight", "hours"],
-    ["half an hour", "half an hour", "minutes"],
-    ["a few days", "a few days", "days"],
+    ["3-Months", "3 months", "months"],
+    ["1-YEAR", "1 year", "years"],
+    ["45M", "45 minutes", "minutes"],
+    ["OVERNIGHT", "overnight", "hours"],
+    ["Half An Hour", "half an hour", "minutes"],
+    ["A-DAY", "a day", "days"],
+    ["A FEW DAYS", "a few days", "days"],
   ];
 
   for (const [input, expectedLabel, expectedTier] of cases) {
@@ -24,29 +26,48 @@ test("parses standard hyphenated, spaced, and compact durations", () => {
   }
 });
 
-test("parses slash commands with optional mode and note", () => {
-  const a = parseSlashCommand("/TIMESKIP 7-days separate");
-  assert.equal(a.duration.label, "7 days");
-  assert.equal(a.mode, "separate");
-  assert.equal(a.note, "");
+test("parses /timeskip slash commands case-insensitively and in either flag order", () => {
+  const lower = parseSlashCommand("/timeskip 7-days separate");
+  assert.equal(lower.duration.label, "7 days");
+  assert.equal(lower.mode, "separate");
+  assert.equal(lower.note, "");
 
-  const b = parseSlashCommand("/timeskip 4-hours together at the cabin");
-  assert.equal(b.duration.label, "4 hours");
-  assert.equal(b.mode, "together");
-  assert.equal(b.note, "at the cabin");
+  const mixed = parseSlashCommand("/TimeSkip 4-Hours Together at the cabin");
+  assert.equal(mixed.duration.label, "4 hours");
+  assert.equal(mixed.mode, "together");
+  assert.equal(mixed.note, "at the cabin");
 
-  const c = parseSlashCommand("/TIMESKIP 10-minutes");
-  assert.equal(c.duration.label, "10 minutes");
-  assert.equal(c.mode, null);
+  const upper = parseSlashCommand("/TIMESKIP 10-MINUTES");
+  assert.equal(upper.duration.label, "10 minutes");
+  assert.equal(upper.mode, null);
+
+  const reversed = parseSlashCommand("/timeskip SEPARATE 7-days visiting family");
+  assert.equal(reversed.duration.label, "7 days");
+  assert.equal(reversed.mode, "separate");
+  assert.equal(reversed.note, "visiting family");
+
+  const reversedTogether = parseSlashCommand("/TiMeSkIp together 2-hours");
+  assert.equal(reversedTogether.duration.label, "2 hours");
+  assert.equal(reversedTogether.mode, "together");
 });
 
-test("extracts mode bundled inside duration or recovered from slash line", () => {
-  const bundled = resolveTimeskipArgs({ duration: "7-days separate" });
-  assert.equal(bundled.ok, true);
-  assert.equal(bundled.duration.label, "7 days");
-  assert.equal(bundled.mode, "separate");
+test("handles case-insensitive mode inputs, bundled strings, and slash-line recovery", () => {
+  const upperMode = resolveTimeskipArgs({ duration: "7-DAYS", mode: "SEPARATE" });
+  assert.equal(upperMode.ok, true);
+  assert.equal(upperMode.duration.label, "7 days");
+  assert.equal(upperMode.mode, "separate");
 
-  const recovered = resolveTimeskipArgs({ duration: "4-hours" }, "/TIMESKIP 4-hours together grabbing ramen");
+  const mixedModeWithNote = resolveTimeskipArgs({ duration: "4-hours", mode: "Together at the cafe" });
+  assert.equal(mixedModeWithNote.ok, true);
+  assert.equal(mixedModeWithNote.mode, "together");
+  assert.equal(mixedModeWithNote.note, "at the cafe");
+
+  const bundledReversed = resolveTimeskipArgs({ duration: "separate 7-days" });
+  assert.equal(bundledReversed.ok, true);
+  assert.equal(bundledReversed.duration.label, "7 days");
+  assert.equal(bundledReversed.mode, "separate");
+
+  const recovered = resolveTimeskipArgs({ duration: "4-hours" }, "/timeskip 4-hours together grabbing ramen");
   assert.equal(recovered.ok, true);
   assert.equal(recovered.mode, "together");
   assert.equal(recovered.note, "grabbing ramen");
@@ -56,8 +77,8 @@ test("extracts mode bundled inside duration or recovered from slash line", () =>
   assert.equal(autoDefault.mode, "auto");
 });
 
-test("rejects empty duration cleanly", () => {
-  const bad = resolveTimeskipArgs({ duration: "" });
-  assert.equal(bad.ok, false);
-  assert.match(bad.error, /duration/i);
+test("rejects empty and zero durations cleanly", () => {
+  assert.equal(resolveTimeskipArgs({ duration: "" }).ok, false);
+  assert.equal(resolveTimeskipArgs({ duration: "0-days" }).ok, false);
+  assert.equal(resolveTimeskipArgs({ duration: "0 hours" }).ok, false);
 });

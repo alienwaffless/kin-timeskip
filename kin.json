@@ -7,18 +7,17 @@
   "actions": [
     {
       "name": "timeskip",
-      "description": "Use immediately on /TIMESKIP (e.g. '/TIMESKIP 7-days separate', '/TIMESKIP 4-hours together', '/TIMESKIP 10-minutes') or when asked to skip time. Keep your initial reply brief; wait for the tool result before narrating.",
+      "description": "Use immediately on /timeskip (case-insensitive: /timeskip, /TIMESKIP, e.g. '/timeskip 7-days separate', '/timeskip 4-hours together', '/timeskip 10-minutes') or when asked to skip time. Keep your initial reply brief; wait for the tool result before narrating.",
       "input": {
         "type": "object",
         "properties": {
           "duration": {
             "type": "string",
-            "description": "How much time to skip, e.g. '10-minutes', '4-hours', '7-days', '2-weeks', '3-months'."
+            "description": "How much time to skip (case-insensitive), e.g. '10-minutes', '4-hours', '7-days', '2-weeks', '3-months'."
           },
           "mode": {
             "type": "string",
-            "enum": ["separate", "together", "auto"],
-            "description": "Whether the time is spent 'separate' (without the user) or 'together' (with the user). Use 'auto' or omit if the user did not specify."
+            "description": "Optional, case-insensitive: 'separate' (without the user), 'together' (with the user), or 'auto' if omitted."
           },
           "note": {
             "type": "string",
