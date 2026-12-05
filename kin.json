@@ -7,7 +7,7 @@
   "actions": [
     {
       "name": "timeskip",
-      "description": "Use immediately whenever the user sends /TIMESKIP (e.g. '/TIMESKIP 7-days separate', '/TIMESKIP 4-hours together', '/TIMESKIP 10-minutes') or asks to skip time forward. Keep your message calling this action to a brief pause or one-line fade-out; wait for the tool result before narrating what happened.",
+      "description": "Use immediately on /TIMESKIP (e.g. '/TIMESKIP 7-days separate', '/TIMESKIP 4-hours together', '/TIMESKIP 10-minutes') or when asked to skip time. Keep your initial reply brief; wait for the tool result before narrating.",
       "input": {
         "type": "object",
         "properties": {
