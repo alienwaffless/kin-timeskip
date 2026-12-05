@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "scopes": {
+    "kin:sample": {
+      "kinId": "sample",
+      "kinName": "Adam",
+      "groupId": null,
+      "groupName": null,
+      "lastPersonaName": "Alex",
+      "entries": [
+        {
+          "id": "demo-1",
+          "at": "2026-12-05T14:30:00.000Z",
+          "durationLabel": "7 days",
+          "durationTier": "days",
+          "requestedMode": "separate",
+          "effectiveMode": "separate",
+          "priorState": "together",
+          "priorSummary": "Adam and Alex were finishing late-night coffee at the corner diner.",
+          "transitionNeeded": "part_ways",
+          "transitionBeat": "After paying the check, they walked to the corner and said goodbye before heading home for the week.",
+          "beats": [
+            "Adam threw himself into a busy work stretch while replaying their diner conversation.",
+            "Midweek he spotted a secondhand vinyl he knew Alex would love and picked it up.",
+            "By Friday night the week finally slowed down, leaving him eager to catch up."
+          ],
+          "afterState": {
+            "together": false,
+            "location": "Adam's apartment, Friday evening",
+            "mood": "warm and eager to reconnect",
+            "present_moment": "Setting the record on the table and picking up his phone to text Alex."
+          },
+          "note": null,
+          "personaName": "Alex",
+          "kinName": "Adam",
+          "memoryFact": "A 7-day separate timeskip passed after coffee at the diner."
+        }
+      ]
+    }
+  }
+}

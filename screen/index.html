@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Timeskip</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <div class="title-row">
+          <h1>Timeskip</h1>
+          <span id="scope-pill" class="pill subtle">Loading…</span>
+        </div>
+        <p class="muted hint">
+          In chat, type <code>/TIMESKIP 7-days separate</code>, <code>/TIMESKIP 4-hours together</code>, or <code>/TIMESKIP 10-minutes</code>.
+        </p>
+        <label id="scope-picker-wrap" class="picker-wrap" hidden>
+          <span>Kin / Chat</span>
+          <select id="scope-picker"></select>
+        </label>
+      </header>
+
+      <section id="continuity-card" class="card continuity" hidden>
+        <div class="section-head">
+          <h2>Current Continuity</h2>
+          <span id="continuity-badge" class="pill"></span>
+        </div>
+        <p id="continuity-location" class="strong-line"></p>
+        <p id="continuity-meta" class="muted"></p>
+      </section>
+
+      <section class="card">
+        <h2>Quick Timeskip</h2>
+        <div class="presets" id="presets">
+          <button type="button" class="chip" data-dur="10-minutes">10m</button>
+          <button type="button" class="chip" data-dur="4-hours">4h</button>
+          <button type="button" class="chip" data-dur="1-day">1d</button>
+          <button type="button" class="chip" data-dur="3-days">3d</button>
+          <button type="button" class="chip" data-dur="7-days">7d</button>
+          <button type="button" class="chip" data-dur="2-weeks">2w</button>
+          <button type="button" class="chip" data-dur="1-month">1mo</button>
+        </div>
+        <div class="form">
+          <label>
+            <span>Duration</span>
+            <input id="duration" type="text" placeholder="e.g. 7-days, 4-hours, 10-minutes" maxlength="60" />
+          </label>
+          <div class="field-group">
+            <span class="field-label">Company (optional)</span>
+            <div class="segmented" id="mode-group" role="group" aria-label="Company mode">
+              <button type="button" class="seg active" data-mode="auto">Auto</button>
+              <button type="button" class="seg" data-mode="separate">Separate</button>
+              <button type="button" class="seg" data-mode="together">Together</button>
+            </div>
+          </div>
+          <label>
+            <span>Note (optional)</span>
+            <input id="note" type="text" placeholder="e.g. rainy week, meets at the bookstore" maxlength="300" />
+          </label>
+          <button id="run-btn" type="button" class="primary">Run Timeskip</button>
+          <p class="muted tiny">Running from here logs the timeskip and updates your Kin’s awareness. Typing <code>/TIMESKIP</code> in 1:1 chat also triggers an immediate reply.</p>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Chronicle</h2>
+          <span id="entry-count" class="muted tiny"></span>
+        </div>
+        <p id="history-empty" class="muted">No timeskips recorded for this chat yet.</p>
+        <ul id="history" class="timeline"></ul>
+      </section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

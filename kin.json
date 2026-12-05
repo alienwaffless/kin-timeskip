@@ -1,0 +1,62 @@
+{
+  "kin": 1,
+  "name": "Timeskip",
+  "purpose": "Advances the story forward by a chosen duration (separate or together) using recent chat history and your active persona name.",
+  "run": { "entry": "node main.js", "timeout": "1m" },
+  "screens": [{ "slot": "panel", "entry": "screen/index.html", "title": "Timeskip" }],
+  "actions": [
+    {
+      "name": "timeskip",
+      "description": "Use immediately whenever the user sends /TIMESKIP (e.g. '/TIMESKIP 7-days separate', '/TIMESKIP 4-hours together', '/TIMESKIP 10-minutes') or asks to skip time forward. Keep your message calling this action to a brief pause or one-line fade-out; wait for the tool result before narrating what happened.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "duration": {
+            "type": "string",
+            "description": "How much time to skip, e.g. '10-minutes', '4-hours', '7-days', '2-weeks', '3-months'."
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["separate", "together", "auto"],
+            "description": "Whether the time is spent 'separate' (without the user) or 'together' (with the user). Use 'auto' or omit if the user did not specify."
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional extra details, destination, or mood the user included with the command."
+          },
+          "kin_id": {
+            "type": "string",
+            "description": "Filled in by the app screen. Leave out."
+          },
+          "group_id": {
+            "type": "string",
+            "description": "Filled in by the app screen for group chats. Leave out."
+          }
+        },
+        "required": ["duration"]
+      },
+      "by": ["kin", "user"],
+      "reply": true
+    },
+    {
+      "name": "delete_timeskip",
+      "description": "Removes a saved timeskip entry from the app screen and updates the latest timeskip note.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "scope_key": {
+            "type": "string",
+            "description": "Timeline scope key."
+          },
+          "entry_id": {
+            "type": "string",
+            "description": "ID of the timeskip entry to remove."
+          }
+        },
+        "required": ["scope_key", "entry_id"]
+      },
+      "by": ["user"]
+    }
+  ],
+  "grants": ["chat:read:14", "ai:kin/flash"]
+}
