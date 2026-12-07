@@ -149,3 +149,39 @@ test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("end-to-end: an empty planner reply lets the Kin choose the new setting", () => {
+  const dir = mkdtempSync(join(tmpdir(), "timeskip-test-"));
+  const mockFile = join(dir, "mock.jsonl");
+  const trigger = { trigger: "action", action: "timeskip", kin: "kin-a" };
+
+  try {
+    const calls = runMain(
+      { ...trigger, input: { duration: "3-weeks" } },
+      mockFile,
+      { KIN_MOCK_AI: "" },
+    );
+    const result = JSON.parse(calls.findLast((call) => call.path.endsWith(":end")).body);
+    assert.equal(result.outcome, "done");
+    assert.match(result.summary, /^TIMESKIP: 3 weeks — AUTO/);
+    assert.match(result.summary, /choose a different concrete place/);
+    assert.match(result.summary, /Use the recent chat and established plans/);
+
+    const autoEntry = readSavedState(mockFile).scopes["kin:kin-a"].entries[0];
+    assert.equal(autoEntry.afterState.together, null);
+    assert.doesNotMatch(autoEntry.memoryFact, /currently together|currently apart/);
+
+    const separateCalls = runMain(
+      { ...trigger, input: { duration: "3-weeks", mode: "separate", note: "End at the library" } },
+      mockFile,
+      { KIN_MOCK_AI: "  " },
+    );
+    const separateResult = JSON.parse(separateCalls.findLast((call) => call.path.endsWith(":end")).body);
+    assert.equal(separateResult.outcome, "done");
+    assert.match(separateResult.summary, /Spend the skip apart/);
+    assert.match(separateResult.summary, /parted ways first/);
+    assert.match(separateResult.summary, /User note: End at the library/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

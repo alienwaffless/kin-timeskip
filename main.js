@@ -124,6 +124,7 @@ async function handleTimeskip(state, trigger, now) {
     personaName: history.personaName,
     kinName,
     groupName,
+    note: args.note,
   });
 
   kin.end(result);
