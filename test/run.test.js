@@ -46,6 +46,7 @@ test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and
         KIN_MOCK_CHAT: "/timeskip 7-days separate",
         KIN_MOCK_AI: JSON.stringify({
           prior_state: "together",
+          prior_location: "Porch",
           prior_summary: "Ava and the user were sitting on the porch.",
           effective_mode: "separate",
           transition_needed: "part_ways",
@@ -71,24 +72,33 @@ test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and
     assert.match(endBody.summary, /TIMESKIP: 7 days — SEPARATE/);
     assert.match(endBody.summary, /Parted ways first/);
     assert.match(endBody.summary, /AT MOST 12 sentences/);
+    assert.match(endBody.summary, /New setting: Ava's kitchen/);
+    assert.match(endBody.summary, /Opening action: Pouring coffee on Sunday morning/);
+    assert.ok(endBody.summary.indexOf("New setting:") < endBody.summary.indexOf("Before the skip"));
 
     // 2. Second timeskip for Kin A (so we can verify rollback restores the first entry's tell)
-    runMain(
+    const calls2 = runMain(
       { trigger: "action", action: "timeskip", kin: "kin-a", input: { duration: "10-minutes", mode: "AUTO" } },
       mockFile,
       {
         KIN_MOCK_AI: JSON.stringify({
           prior_state: "separate",
+          prior_location: "Ava's kitchen",
           prior_summary: "Ava was making coffee.",
           effective_mode: "separate",
           transition_needed: "none",
           transition_beat: null,
           beats: ["The coffee finished brewing."],
-          after_state: { together: false, location: "Ava's kitchen", mood: "calm", present_moment: "Taking the first sip." },
+          after_state: { together: false, location: "Ava’s Kitchen.", mood: "calm", present_moment: "Taking the first sip." },
           memory_fact: "Ten quiet minutes passed while Ava brewed coffee.",
         }),
       }
     );
+    const repeatedSettingResult = JSON.parse(calls2.findLast((c) => c.path.endsWith(":end")).body);
+    assert.match(repeatedSettingResult.summary, /^TIMESKIP: 10 minutes/);
+    assert.match(repeatedSettingResult.summary, /choose a different concrete place/);
+    assert.doesNotMatch(repeatedSettingResult.summary, /New setting:|Taking the first sip/);
+    assert.equal(readSavedState(mockFile).scopes["kin:kin-a"].entries[0].afterState.location, "");
 
     // 3. Run together timeskip for Kin B (Bo) triggered from the Screen (kin_id, no trigger.kin)
     runMain(
