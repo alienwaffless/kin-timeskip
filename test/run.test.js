@@ -46,6 +46,7 @@ test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and
         KIN_MOCK_CHAT: "/timeskip 7-days separate",
         KIN_MOCK_AI: JSON.stringify({
           prior_state: "together",
+          prior_location: "Porch",
           prior_summary: "Ava and the user were sitting on the porch.",
           effective_mode: "separate",
           transition_needed: "part_ways",
@@ -71,24 +72,33 @@ test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and
     assert.match(endBody.summary, /TIMESKIP: 7 days — SEPARATE/);
     assert.match(endBody.summary, /Parted ways first/);
     assert.match(endBody.summary, /AT MOST 12 sentences/);
+    assert.match(endBody.summary, /New setting: Ava's kitchen/);
+    assert.match(endBody.summary, /Opening action: Pouring coffee on Sunday morning/);
+    assert.ok(endBody.summary.indexOf("New setting:") < endBody.summary.indexOf("Before the skip"));
 
     // 2. Second timeskip for Kin A (so we can verify rollback restores the first entry's tell)
-    runMain(
+    const calls2 = runMain(
       { trigger: "action", action: "timeskip", kin: "kin-a", input: { duration: "10-minutes", mode: "AUTO" } },
       mockFile,
       {
         KIN_MOCK_AI: JSON.stringify({
           prior_state: "separate",
+          prior_location: "Ava's kitchen",
           prior_summary: "Ava was making coffee.",
           effective_mode: "separate",
           transition_needed: "none",
           transition_beat: null,
           beats: ["The coffee finished brewing."],
-          after_state: { together: false, location: "Ava's kitchen", mood: "calm", present_moment: "Taking the first sip." },
+          after_state: { together: false, location: "Ava’s Kitchen.", mood: "calm", present_moment: "Taking the first sip." },
           memory_fact: "Ten quiet minutes passed while Ava brewed coffee.",
         }),
       }
     );
+    const repeatedSettingResult = JSON.parse(calls2.findLast((c) => c.path.endsWith(":end")).body);
+    assert.match(repeatedSettingResult.summary, /^TIMESKIP: 10 minutes/);
+    assert.match(repeatedSettingResult.summary, /choose a different concrete place/);
+    assert.doesNotMatch(repeatedSettingResult.summary, /New setting:|Taking the first sip/);
+    assert.equal(readSavedState(mockFile).scopes["kin:kin-a"].entries[0].afterState.location, "");
 
     // 3. Run together timeskip for Kin B (Bo) triggered from the Screen (kin_id, no trigger.kin)
     runMain(
@@ -137,6 +147,53 @@ test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and
     assert.equal(retractBody.key, "timeskip_latest");
     assert.equal(retractBody.ttl_hours, 0);
     assert.equal(retractBody.kin, "kin-b");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("end-to-end: an empty planner reply lets the Kin choose the new setting", () => {
+  const dir = mkdtempSync(join(tmpdir(), "timeskip-test-"));
+  const mockFile = join(dir, "mock.jsonl");
+  const trigger = { trigger: "action", action: "timeskip", kin: "kin-a" };
+
+  try {
+    const calls = runMain(
+      { ...trigger, input: { duration: "3-weeks" } },
+      mockFile,
+      { KIN_MOCK_AI: "" },
+    );
+    const result = JSON.parse(calls.findLast((call) => call.path.endsWith(":end")).body);
+    assert.equal(result.outcome, "done");
+    assert.match(result.summary, /^TIMESKIP: 3 weeks — AUTO/);
+    assert.match(result.summary, /choose a different concrete place/);
+    assert.match(result.summary, /Use the recent chat and established plans/);
+
+    const autoEntry = readSavedState(mockFile).scopes["kin:kin-a"].entries[0];
+    assert.equal(autoEntry.afterState.together, null);
+    assert.doesNotMatch(autoEntry.memoryFact, /currently together|currently apart/);
+
+    const togetherCalls = runMain(
+      { ...trigger, input: { duration: "4-hours", mode: "together", during: "Browse books", resume: "At the cafe door" } },
+      mockFile,
+      { KIN_MOCK_AI: "" },
+    );
+    const togetherResult = JSON.parse(togetherCalls.findLast((call) => call.path.endsWith(":end")).body);
+    assert.equal(togetherResult.outcome, "done");
+    assert.match(togetherResult.summary, /Spend the skip together/);
+    assert.match(togetherResult.summary, /During the skip \(elapsed events only\): Browse books/);
+    assert.match(togetherResult.summary, /Next scene begins \(open at this moment\): At the cafe door/);
+
+    const separateCalls = runMain(
+      { ...trigger, input: { duration: "3-weeks", mode: "separate", note: "End at the library" } },
+      mockFile,
+      { KIN_MOCK_AI: "  " },
+    );
+    const separateResult = JSON.parse(separateCalls.findLast((call) => call.path.endsWith(":end")).body);
+    assert.equal(separateResult.outcome, "done");
+    assert.match(separateResult.summary, /Spend the skip apart/);
+    assert.match(separateResult.summary, /parted ways first/);
+    assert.match(separateResult.summary, /User note: End at the library/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

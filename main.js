@@ -128,6 +128,9 @@ async function handleTimeskip(state, trigger, now) {
     personaName: history.personaName,
     kinName,
     groupName,
+    note: args.note,
+    during: args.during,
+    resume: args.resume,
   });
 
   kin.end(result);

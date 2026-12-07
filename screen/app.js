@@ -132,8 +132,8 @@ function render() {
     card.hidden = false;
     const isTogether = Boolean(latest.afterState?.together ?? latest.effectiveMode === "together");
     const badge = $("continuity-badge");
-    badge.textContent = isTogether ? "Together" : "Separate";
-    badge.className = `pill ${isTogether ? "together" : "separate"}`;
+    badge.textContent = latest.effectiveMode === "auto" ? "Auto" : isTogether ? "Together" : "Separate";
+    badge.className = `pill ${latest.effectiveMode === "auto" ? "subtle" : isTogether ? "together" : "separate"}`;
 
     $("continuity-location").textContent = latest.afterState?.location || "Updated after latest timeskip";
     const metaParts = [];
@@ -166,8 +166,9 @@ function render() {
     dur.className = "entry-dur";
     dur.textContent = entry.durationLabel || "Timeskip";
     badges.append(dur);
-    const modeCls = entry.effectiveMode === "together" ? "together" : "separate";
-    badges.append(makePill(entry.effectiveMode === "together" ? "Together" : "Separate", modeCls));
+    if (entry.effectiveMode === "auto") badges.append(makePill("Auto", "subtle"));
+    else if (entry.effectiveMode === "together") badges.append(makePill("Together", "together"));
+    else badges.append(makePill("Separate", "separate"));
     if (entry.personaName) badges.append(makePill(entry.personaName, "subtle"));
 
     const time = document.createElement("span");
