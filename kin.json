@@ -19,9 +19,17 @@
             "type": "string",
             "description": "Optional, case-insensitive: 'separate' (without the user), 'together' (with the user), or 'auto' if omitted."
           },
+          "during": {
+            "type": "string",
+            "description": "Optional events or constraints for the elapsed time only (During: in slash commands)."
+          },
+          "resume": {
+            "type": "string",
+            "description": "Optional starting moment, setting, or mood for the scene after the skip (Resume: in slash commands)."
+          },
           "note": {
             "type": "string",
-            "description": "Optional extra details, destination, or mood the user included with the command."
+            "description": "Optional legacy unlabelled context. Keep During and Resume details in their explicit fields."
           },
           "kin_id": {
             "type": "string",

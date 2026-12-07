@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enforcePlanRules, extractJsonObject } from "../lib/planner.js";
+import { buildPlannerMessages, enforcePlanRules, extractJsonObject } from "../lib/planner.js";
 import { formatKinResult, formatMemoryFact } from "../lib/format.js";
 import { parseDurationText } from "../lib/parse.js";
 
@@ -63,4 +63,14 @@ test("enforces meet_up when prior_state is separate and requestedMode is togethe
   const fact = formatMemoryFact(plan, { duration, personaName: "Kael", kinName: "Lyra" });
   assert.match(fact, /Kael/);
   assert.ok(fact.length <= 950);
+});
+
+test("planner receives distinct temporal constraints", () => {
+  const [system, user] = buildPlannerMessages({
+    now: new Date(0), duration: { label: "3 days", scale: { tier: "days" } },
+    requestedMode: "together", during: "Explore downtown.", resume: "On the hotel balcony.",
+  });
+  assert.match(system.content, /Use 'During the skip' for the elapsed beats only/);
+  assert.match(system.content, /Use 'Next scene begins' for after_state/);
+  assert.match(user.content, /During the skip: Explore downtown\.\nNext scene begins: On the hotel balcony\./);
 });

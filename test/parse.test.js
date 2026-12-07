@@ -82,3 +82,28 @@ test("rejects empty and zero durations cleanly", () => {
   assert.equal(resolveTimeskipArgs({ duration: "0-days" }).ok, false);
   assert.equal(resolveTimeskipArgs({ duration: "0 hours" }).ok, false);
 });
+
+test("keeps labelled slash context separate without mistaking prose for a mode", () => {
+  const split = resolveTimeskipArgs({ duration: "3-days" },
+    "/TiMeSkIp 3-days Together DURING: We each had time alone. ReSuMe: A quiet dinner together.");
+  assert.equal(split.mode, "together");
+  assert.equal(split.note, "");
+  assert.equal(split.during, "We each had time alone.");
+  assert.equal(split.resume, "A quiet dinner together.");
+
+  const openingOnly = resolveTimeskipArgs({ duration: "3-days Resume: Together on the balcony" });
+  assert.equal(openingOnly.mode, "auto");
+  assert.equal(openingOnly.during, "");
+  assert.equal(openingOnly.resume, "Together on the balcony");
+});
+
+test("structured inputs take precedence and remain independently optional", () => {
+  const split = resolveTimeskipArgs({ duration: "4-hours", resume: "  At the café.  " },
+    "/timeskip 4-hours Resume: At home. During: We packed.");
+  assert.equal(split.resume, "At the café.");
+  assert.equal(split.during, "We packed.");
+  const openingOnly = resolveTimeskipArgs({ duration: "4-hours", resume: "  By the river  " });
+  assert.equal(openingOnly.during, "");
+  assert.equal(openingOnly.resume, "By the river");
+  assert.equal(resolveTimeskipArgs({ duration: "4-hours", note: "a quiet afternoon" }).note, "a quiet afternoon");
+});

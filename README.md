@@ -11,6 +11,14 @@ Type `/timeskip` in any casing (`separate` / `together` is optional, and either 
 - `/timeskip 10-minutes` *(infers `together` or `separate` automatically from the recent scene)*
 - `/timeskip 3-days separate while traveling for work` *(optional trailing context)*
 
+In the **Timeskip** panel, use **What happened during the skip?** for elapsed events
+and **Where should the next scene begin?** for the opening location, mood, or moment.
+Either field can be left blank. In chat, use either or both labels:
+
+`/timeskip 3-days together During: We explore the city. Resume: We are on the hotel balcony after sunset.`
+
+Existing commands with no labels or a single free-form note still work.
+
 ## Features
 
 - **History-aware transitions (`separate` vs. `together`):**

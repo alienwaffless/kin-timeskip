@@ -223,8 +223,10 @@ function submitTimeskip() {
   if (!duration) return setStatus("Enter a duration like 7-days or 4-hours.", true);
   const current = resolveSelectedScope();
   const input = { duration, mode: selectedMode };
-  const note = $("note").value.trim();
-  if (note) input.note = note;
+  for (const field of ["during", "resume"]) {
+    const value = $(field).value.trim();
+    if (value) input[field] = value;
+  }
   if (current?.kinId) input.kin_id = current.kinId;
   if (current?.groupId) input.group_id = current.groupId;
   act("timeskip", input);
@@ -266,7 +268,8 @@ window.addEventListener("message", (event) => {
     setBusy(false);
     if (m.ok) {
       if (m.name === "timeskip") {
-        $("note").value = "";
+        $("during").value = "";
+        $("resume").value = "";
         setStatus("Timeskip logged and synced to your Kin.");
       } else {
         setStatus(m.summary || "Done.");
@@ -300,7 +303,7 @@ $("scope-picker").addEventListener("change", (event) => {
 });
 
 $("run-btn").addEventListener("click", submitTimeskip);
-for (const id of ["duration", "note"]) {
+for (const id of ["duration", "during", "resume"]) {
   $(id).addEventListener("keydown", (event) => {
     if (event.key === "Enter") submitTimeskip();
   });

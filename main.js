@@ -74,6 +74,8 @@ async function handleTimeskip(state, trigger, now) {
     duration: args.duration,
     requestedMode: args.mode,
     note: args.note,
+    during: args.during,
+    resume: args.resume,
     priorTimeskip,
     transcript: history.transcript,
   });
@@ -104,6 +106,8 @@ async function handleTimeskip(state, trigger, now) {
       beats: plan.beats,
       afterState: plan.after_state,
       note: args.note || null,
+      during: args.during || null,
+      resume: args.resume || null,
       personaName: history.personaName,
       kinName,
       memoryFact,

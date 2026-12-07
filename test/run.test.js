@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const KIN_MJS = resolve(ROOT, "..", "kin.mjs");
+const KIN_MJS = join(ROOT, "test", "fixtures", "kin-mock.mjs");
 
 function runMain(trigger, mockFile, extraEnv = {}) {
   const res = spawnSync(process.execPath, [join(ROOT, "main.js")], {
@@ -92,7 +92,7 @@ test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and
 
     // 3. Run together timeskip for Kin B (Bo) triggered from the Screen (kin_id, no trigger.kin)
     runMain(
-      { trigger: "action", action: "timeskip", input: { duration: "4-hours", mode: "TOGETHER", kin_id: "kin-b" } },
+      { trigger: "action", action: "timeskip", input: { duration: "4-hours", mode: "TOGETHER", kin_id: "kin-b", during: "Shared dinner", resume: "Outside the restaurant at night" } },
       mockFile,
       {
         KIN_MOCK_AI: JSON.stringify({
@@ -111,6 +111,8 @@ test("end-to-end: case-insensitive /timeskip, multi-Kin isolation, rollback, and
     const state = readSavedState(mockFile);
     assert.equal(state.scopes["kin:kin-a"].entries.length, 2);
     assert.equal(state.scopes["kin:kin-b"].entries.length, 1);
+    assert.equal(state.scopes["kin:kin-b"].entries[0].during, "Shared dinner");
+    assert.equal(state.scopes["kin:kin-b"].entries[0].resume, "Outside the restaurant at night");
 
     // 4. Delete Kin A's latest entry -> should restore previous entry's tell (ttl 72)
     const kinALatestId = state.scopes["kin:kin-a"].entries[0].id;
